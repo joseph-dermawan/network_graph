@@ -1,0 +1,124 @@
+/* Almanac Design System — Micron Institutional Aesthetic */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap');
+
+:root {
+  --bg-canvas: #FAF7F2;
+  --bg-card: #FFFFFF;
+  --bg-subtle: #F5F2EB;
+  --border-subtle: #E7E5E4;
+  --text-primary: #1C1917;
+  --text-muted: #78716C;
+  --accent-amber: #D97706;
+  --accent-emerald: #15803D;
+  --accent-crimson: #B91C1C;
+  --accent-cyan: #0E7490;
+  --slate-dark: #0F172A;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  line-height: 1.65;
+}
+
+.font-serif-hdr { font-family: 'Newsreader', Georgia, serif; }
+.font-mono-code { font-family: 'JetBrains Mono', monospace; }
+.border-subtle { border-color: var(--border-subtle); }
+.bg-card { background-color: var(--bg-card); }
+.bg-subtle { background-color: var(--bg-subtle); }
+.text-muted { color: var(--text-muted); }
+
+/* Horizontal Micron Underline Tabs */
+.tab-btn {
+  padding: 0.75rem 0.25rem;
+  font-size: 0.875rem;
+  color: #78716C;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  transition: color 0.15s ease, border-color 0.15s ease;
+  cursor: pointer;
+}
+.tab-btn:hover {
+  color: #1C1917;
+}
+.tab-btn.active-tab {
+  border-bottom: 2px solid #1C1917;
+  color: #1C1917;
+  font-weight: 600;
+}
+
+/* Formula Banner & Math Callouts */
+.formula-banner {
+  background-color: #0F172A;
+  color: #F8FAFC;
+  border-left: 4px solid #D97706;
+  border-radius: 0.375rem;
+  padding: 1rem 1.25rem;
+}
+
+.math-step-box {
+  background-color: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-left: 3px solid #0E7490;
+  border-radius: 0.375rem;
+  padding: 1rem 1.25rem;
+}
+
+.tutorial-box {
+  background-color: #FFFBEB;
+  border: 1px solid #FDE68A;
+  border-left: 4px solid #D97706;
+  border-radius: 0.375rem;
+  padding: 1rem 1.25rem;
+}
+
+.code-block {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.8125rem;
+  background-color: #0F172A;
+  color: #E2E8F0;
+  border-radius: 0.375rem;
+  padding: 1rem 1.25rem;
+  overflow-x: auto;
+  line-height: 1.55;
+}
+
+/* Prose Flow inside Module Readings */
+.reading-prose h2 {
+  font-family: 'Newsreader', Georgia, serif;
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: #1C1917;
+  margin-top: 2rem;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid #E7E5E4;
+}
+.reading-prose h3 {
+  font-family: 'Newsreader', Georgia, serif;
+  font-size: 1.1875rem;
+  font-weight: 600;
+  color: #1C1917;
+  margin-top: 1.5rem;
+  margin-bottom: 0.5rem;
+}
+.reading-prose p {
+  margin-bottom: 1rem;
+  color: #292524;
+  font-size: 0.96875rem;
+}
+.reading-prose ul, .reading-prose ol {
+  margin-bottom: 1rem;
+  padding-left: 1.35rem;
+  color: #292524;
+  font-size: 0.95rem;
+}
+.reading-prose li {
+  margin-bottom: 0.35rem;
+}
+
+/* KaTeX dark-banner override */
+.formula-banner .katex {
+  color: #F8FAFC;
+}

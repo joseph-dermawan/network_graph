@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anki Flashcard Mode | The Almanac</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="css/almanac.css" />
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Top Bar -->
+  <header class="bg-card border-b border-subtle">
+    <div class="max-w-4xl mx-auto px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <a href="index.html" class="text-sm font-medium text-stone-700 hover:text-stone-900 flex items-center gap-1">
+          <span>&larr;</span><span>Almanac Hub</span>
+        </a>
+        <span class="text-stone-300">|</span>
+        <span class="font-mono-code text-xs uppercase tracking-wider font-semibold text-amber-700">Anki SM-2 Mode</span>
+      </div>
+
+      <div class="flex items-center gap-2.5 text-xs font-mono-code">
+        <span id="sync-pill" class="px-2 py-1 rounded border border-subtle bg-subtle text-muted">Syncing...</span>
+        <button id="btn-export" class="px-2.5 py-1 rounded border border-subtle hover:bg-subtle">Export JSON</button>
+        <label class="px-2.5 py-1 rounded border border-subtle hover:bg-subtle cursor-pointer">
+          Import
+          <input id="input-import" type="file" accept=".json" class="hidden" />
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto w-full px-6 py-8 flex-1 flex flex-col">
+    <!-- Session Progress Bar -->
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+      <div class="flex items-center gap-2 text-xs font-mono-code">
+        <span class="px-2.5 py-1 rounded bg-cyan-50 text-cyan-800 border border-cyan-200">New: <strong id="cnt-new">0</strong></span>
+        <span class="px-2.5 py-1 rounded bg-amber-50 text-amber-800 border border-amber-200">Learning: <strong id="cnt-learn">0</strong></span>
+        <span class="px-2.5 py-1 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">Review: <strong id="cnt-review">0</strong></span>
+      </div>
+      <div class="text-xs font-mono-code text-muted">
+        Completed this session: <strong id="cnt-done" class="text-stone-900">0</strong>
+      </div>
+    </div>
+
+    <!-- Flashcard Stage -->
+    <div id="card-stage" class="bg-card border border-subtle rounded-xl p-6 sm:p-10 shadow-sm flex-1 flex flex-col justify-between">
+      <div>
+        <!-- Card Metadata Header -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-subtle">
+          <div class="flex items-center gap-2">
+            <span id="card-module" class="font-mono-code text-xs font-semibold px-2 py-0.5 rounded bg-stone-900 text-amber-400">BT4013</span>
+            <span id="card-topic" class="font-mono-code text-xs text-muted">Topic</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="card-type" class="font-mono-code text-xs uppercase px-2 py-0.5 rounded border border-subtle bg-subtle text-stone-700">formula</span>
+            <span id="card-ef" class="font-mono-code text-xs text-muted">EF 2.50</span>
+          </div>
+        </div>
+
+        <!-- Front -->
+        <div class="mt-6">
+          <div class="font-mono-code text-[11px] uppercase tracking-widest text-muted mb-2">Prompt</div>
+          <div id="card-front" class="font-serif-hdr text-2xl font-medium text-stone-900 leading-snug">
+            Loading cards...
+          </div>
+        </div>
+
+        <!-- Back (Hidden until Revealed) -->
+        <div id="card-back-wrap" class="hidden mt-8 pt-6 border-t border-dashed border-stone-300 space-y-4">
+          <div class="font-mono-code text-[11px] uppercase tracking-widest text-amber-700 font-semibold">Answer &amp; Intuition</div>
+          <div id="card-back" class="text-stone-800 text-[15px] leading-relaxed space-y-3"></div>
+          <div id="card-formula-wrap" class="hidden formula-banner text-sm overflow-x-auto"></div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 text-xs font-mono-code text-muted">
+            <span id="card-source"></span>
+            <a id="card-read-link" href="#" class="text-amber-700 hover:underline">Open Full Reading &rarr;</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Footer -->
+      <div class="mt-8 pt-6 border-t border-subtle">
+        <div id="reveal-wrap" class="flex justify-center">
+          <button id="btn-reveal" type="button" class="px-8 py-3 rounded-lg bg-stone-900 text-white font-medium text-sm hover:bg-stone-800 transition">
+            Show Answer <span class="font-mono-code text-xs text-stone-400 ml-2">[Space]</span>
+          </button>
+        </div>
+
+        <div id="rating-wrap" class="hidden grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <button data-rating="again" class="rate-btn py-2.5 px-3 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-red-900 text-sm font-medium transition">
+            <div>Again <span class="font-mono-code text-[11px] opacity-70">[1]</span></div>
+            <div id="prev-again" class="font-mono-code text-xs text-red-700 mt-0.5">&lt; 1m</div>
+          </button>
+          <button data-rating="hard" class="rate-btn py-2.5 px-3 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-900 text-sm font-medium transition">
+            <div>Hard <span class="font-mono-code text-[11px] opacity-70">[2]</span></div>
+            <div id="prev-hard" class="font-mono-code text-xs text-amber-700 mt-0.5">12h</div>
+          </button>
+          <button data-rating="good" class="rate-btn py-2.5 px-3 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-sm font-medium transition">
+            <div>Good <span class="font-mono-code text-[11px] opacity-70">[3]</span></div>
+            <div id="prev-good" class="font-mono-code text-xs text-emerald-700 mt-0.5">1d</div>
+          </button>
+          <button data-rating="easy" class="rate-btn py-2.5 px-3 rounded-lg border border-cyan-200 bg-cyan-50 hover:bg-cyan-100 text-cyan-900 text-sm font-medium transition">
+            <div>Easy <span class="font-mono-code text-[11px] opacity-70">[4]</span></div>
+            <div id="prev-easy" class="font-mono-code text-xs text-cyan-700 mt-0.5">4d</div>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Empty / Complete Stage -->
+    <div id="complete-stage" class="hidden bg-card border border-subtle rounded-xl p-10 text-center space-y-4">
+      <div class="font-mono-code text-xs uppercase tracking-widest text-emerald-700 font-semibold">Session Complete</div>
+      <h2 class="font-serif-hdr text-3xl font-semibold text-stone-900">All queued cards reviewed.</h2>
+      <p class="text-sm text-muted max-w-md mx-auto">
+        Your SM-2 intervals and ease factors have been saved. Come back tomorrow—or switch to Cram mode in the customizer to drill again.
+      </p>
+      <div class="pt-4 flex justify-center gap-3">
+        <a href="index.html" class="px-5 py-2.5 rounded-lg bg-stone-900 text-white text-sm font-medium hover:bg-stone-800">Back to Almanac Hub</a>
+        <button id="btn-cram-all" class="px-5 py-2.5 rounded-lg border border-subtle bg-subtle text-stone-900 text-sm font-medium hover:bg-stone-200">Cram This Deck</button>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/storage.js"></script>
+  <script src="data/modules_meta.js"></script>
+  <script src="data/cards_bt4013.js"></script>
+  <script src="data/cards_is4226.js"></script>
+  <script>
+    (async function initFlashcards() {
+      const allCards = [
+        ...(window.BT4013_CARDS || []),
+        ...(window.IS4226_CARDS || []),
+      ];
+
+      const { map: progressMap, status } = await window.AlmanacStorage.syncFromRemote();
+      const syncPill = document.getElementById("sync-pill");
+      syncPill.textContent = status === "synced" ? "D1 Synced" : "Local Storage";
+
+      const params = new URLSearchParams(window.location.search);
+      const modulesFilter = params.get("modules") ? params.get("modules").split(",") : null;
+      const topicsFilter = params.get("topics") ? params.get("topics").split(",") : null;
+      const typesFilter = params.get("types") ? params.get("types").split(",") : null;
+      const tagsFilter = params.get("tags") ? params.get("tags").split(",") : null;
+      const mode = params.get("mode") || "anki"; // 'anki' | 'due' | 'new' | 'cram' | 'daily'
+      const limit = Number(params.get("limit") || 20);
+      const nowIso = new Date().toISOString();
+
+      let pool = allCards.filter((c) => {
+        if (modulesFilter && !modulesFilter.includes(c.module)) return false;
+        if (topicsFilter && !topicsFilter.includes(c.topic)) return false;
+        if (typesFilter && !typesFilter.includes(c.type)) return false;
+        if (tagsFilter && !(c.tags || []).some((t) => tagsFilter.includes(t))) return false;
+        const st = progressMap[c.id];
+        if (mode === "due") return st && st.due_date <= nowIso;
+        if (mode === "new") return !st || st.state === "new";
+        if (mode === "anki" || mode === "daily") return !st || st.due_date <= nowIso;
+        return true;
+      });
+
+      // Shuffle pool lightly while keeping due reviews first
+      pool.sort(() => Math.random() - 0.5);
+      const queue = pool.slice(0, limit);
+      let completedCount = 0;
+
+      function renderMath(el) {
+        if (window.renderMathInElement) {
+          window.renderMathInElement(el, {
+            delimiters: [
+              { left: "$$", right: "$$", display: true },
+              { left: "$", right: "$", display: false },
+            ],
+            throwOnError: false,
+          });
+        }
+      }
+
+      function updateCounters() {
+        const map = window.AlmanacStorage.getProgressMap();
+        let nNew = 0, nLearn = 0, nRev = 0;
+        for (const c of queue) {
+          const st = map[c.id];
+          if (!st || st.state === "new") nNew++;
+          else if (st.state === "learning") nLearn++;
+          else nRev++;
+        }
+        document.getElementById("cnt-new").textContent = nNew;
+        document.getElementById("cnt-learn").textContent = nLearn;
+        document.getElementById("cnt-review").textContent = nRev;
+        document.getElementById("cnt-done").textContent = completedCount;
+      }
+
+      function showCurrentCard() {
+        updateCounters();
+        if (queue.length === 0) {
+          document.getElementById("card-stage").classList.add("hidden");
+          document.getElementById("complete-stage").classList.remove("hidden");
+          return;
+        }
+
+        const card = queue[0];
+        const map = window.AlmanacStorage.getProgressMap();
+        const st = map[card.id] || window.AlmanacStorage.defaultCardState(card);
+        const modMeta = (window.ALMANAC_MODULES || []).find((m) => m.id === card.module);
+        const topicMeta = modMeta?.topics.find((t) => t.id === card.topic);
+
+        document.getElementById("card-module").textContent = card.module;
+        document.getElementById("card-topic").textContent = topicMeta ? topicMeta.label : card.topic;
+        document.getElementById("card-type").textContent = card.type;
+        document.getElementById("card-ef").textContent = `EF ${(st.ease_factor || 2.5).toFixed(2)}`;
+        document.getElementById("card-front").innerHTML = card.front;
+        document.getElementById("card-back").innerHTML = card.back;
+
+        const formulaWrap = document.getElementById("card-formula-wrap");
+        if (card.formula) {
+          formulaWrap.innerHTML = card.formula;
+          formulaWrap.classList.remove("hidden");
+        } else {
+          formulaWrap.classList.add("hidden");
+        }
+
+        document.getElementById("card-source").textContent = card.source_ref ? `Source: ${card.source_ref}` : "";
+        document.getElementById("card-read-link").href = `${modMeta ? modMeta.href : "index.html"}#${card.topic}`;
+
+        const previews = window.AlmanacStorage.previewIntervals(st);
+        document.getElementById("prev-again").textContent = previews.again;
+        document.getElementById("prev-hard").textContent = previews.hard;
+        document.getElementById("prev-good").textContent = previews.good;
+        document.getElementById("prev-easy").textContent = previews.easy;
+
+        document.getElementById("card-back-wrap").classList.add("hidden");
+        document.getElementById("reveal-wrap").classList.remove("hidden");
+        document.getElementById("rating-wrap").classList.add("hidden");
+
+        renderMath(document.getElementById("card-stage"));
+      }
+
+      function revealAnswer() {
+        if (queue.length === 0) return;
+        document.getElementById("card-back-wrap").classList.remove("hidden");
+        document.getElementById("reveal-wrap").classList.add("hidden");
+        document.getElementById("rating-wrap").classList.remove("hidden");
+        renderMath(document.getElementById("card-back-wrap"));
+      }
+
+      async function handleRate(rating) {
+        if (queue.length === 0) return;
+        const card = queue.shift();
+        const { syncStatus } = await window.AlmanacStorage.recordReview(card, rating);
+        syncPill.textContent = syncStatus === "synced" ? "D1 Synced" : "Local Storage";
+
+        if (rating === "again") {
+          // Re-insert 2 positions ahead (or at end) so user re-drills in session
+          const insertAt = Math.min(2, queue.length);
+          queue.splice(insertAt, 0, card);
+        } else {
+          completedCount++;
+        }
+        showCurrentCard();
+      }
+
+      document.getElementById("btn-reveal").addEventListener("click", revealAnswer);
+      document.querySelectorAll(".rate-btn").forEach((btn) => {
+        btn.addEventListener("click", () => handleRate(btn.dataset.rating));
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (queue.length === 0) return;
+        const backHidden = document.getElementById("card-back-wrap").classList.contains("hidden");
+        if (backHidden && (e.code === "Space" || e.code === "Enter")) {
+          e.preventDefault();
+          revealAnswer();
+        } else if (!backHidden) {
+          if (e.key === "1") handleRate("again");
+          if (e.key === "2") handleRate("hard");
+          if (e.key === "3") handleRate("good");
+          if (e.key === "4") handleRate("easy");
+        }
+      });
+
+      document.getElementById("btn-export").addEventListener("click", () => {
+        const blob = new Blob([window.AlmanacStorage.exportJSON()], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `almanac-anki-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+      });
+
+      document.getElementById("input-import").addEventListener("change", (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          window.AlmanacStorage.importJSON(reader.result);
+          window.location.reload();
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById("btn-cram-all").addEventListener("click", () => {
+        params.set("mode", "cram");
+        window.location.search = params.toString();
+      });
+
+      // Wait briefly for KaTeX auto-render script if deferred
+      window.addEventListener("load", showCurrentCard);
+    })();
+  </script>
+</body>
+</html>

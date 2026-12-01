@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BT4013: Financial Time Series | The Almanac</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="css/almanac.css" />
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="bg-card border-b border-subtle sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-6 pt-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-3">
+        <div class="flex items-center gap-3">
+          <a href="index.html" class="text-sm font-medium text-stone-700 hover:text-stone-900">&larr; Almanac Hub</a>
+          <span class="text-stone-300">|</span>
+          <span class="font-mono-code text-xs font-semibold px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">BT4013</span>
+          <h1 class="font-serif-hdr text-xl sm:text-2xl font-semibold text-stone-900">Financial Time Series</h1>
+        </div>
+        <a href="flashcards.html?modules=BT4013&mode=anki&limit=20" class="px-3.5 py-1.5 rounded bg-stone-900 text-white text-xs font-medium hover:bg-stone-800 transition">
+          Drill BT4013 Flashcards &rarr;
+        </a>
+      </div>
+
+      <!-- Micron Horizontal Underline Tabs -->
+      <nav class="flex gap-6 overflow-x-auto no-scrollbar border-t border-subtle/60" id="tab-nav">
+        <button class="tab-btn active-tab" data-tab="bt-foundations">1. Foundations &amp; Stylized Facts</button>
+        <button class="tab-btn" data-tab="bt-rw-ma-ar">2. Random Walks, MA &amp; AR</button>
+        <button class="tab-btn" data-tab="bt-unit-roots">3. Unit Roots &amp; ADF</button>
+        <button class="tab-btn" data-tab="bt-arma-sarima">4. ARMA &amp; SARIMA</button>
+        <button class="tab-btn" data-tab="bt-arch-garch">5. ARCH &amp; GARCH</button>
+        <button class="tab-btn" data-tab="bt-application">6. Application</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto w-full px-6 py-8 flex-1">
+    <!-- TAB 1: Foundations -->
+    <section id="bt-foundations" class="tab-panel reading-prose bg-card border border-subtle rounded-xl p-6 sm:p-10 shadow-sm">
+      <div class="font-mono-code text-xs uppercase tracking-wider text-amber-700 font-semibold">Session 1 &middot; s1_intro.pdf &amp; Tsay AFTS Ch. 1</div>
+      <h2 class="!mt-1">1. Foundations, Asset Returns &amp; Stationarity</h2>
+      <p>
+        Unlike classical cross-sectional statistics—where observations are assumed to be independent and identically distributed (i.i.d.) simple random samples—a <strong>financial time series</strong> $\{X_t\}_{t=1}^T$ is a single realization of a dependent stochastic process. Our goal in BT4013 is to model the dynamic dependence of $X_t$ on its own past $(X_{t-1}, X_{t-2}, \dots)$ for three purposes: <em>interpretation</em>, <em>forecasting</em>, and <em>simulation</em>.
+      </p>
+      <p>
+        Conceptually, any observed time series can be decomposed into three structural layers:
+        $$\text{Time Series} = \text{Stationarity} + \text{Trend} + \text{Seasonality}$$
+        Because raw asset prices drift over decades and exhibit growing variance, we almost never model prices directly. Instead, we transform prices into <strong>returns</strong>—scale-free series whose statistical properties remain stable enough to model.
+      </p>
+
+      <h3>Simple vs. Log Returns &amp; Distributional Moments</h3>
+      <p>
+        Between period $t-1$ and $t$ (with price $P_t$ and optional dividend $D_t$), the <strong>one-period simple net return</strong> $R_t$ measures percentage wealth change, while the <strong>log return</strong> (continuously compounded return) $r_t$ measures the natural log of the gross return.
+      </p>
+      <div class="formula-banner my-4 text-sm overflow-x-auto">
+        $$1 + R_t = \frac{P_t + D_t}{P_{t-1}}, \qquad r_t = \ln(1 + R_t) = \ln(P_t + D_t) - \ln(P_{t-1}), \qquad R_t = e^{r_t} - 1$$
+      </div>
+      <p>
+        This distinction governs how returns aggregate. Over $k$ periods, simple returns compound <em>multiplicatively</em>, whereas log returns add <em>linearly</em>—which is why time-series models (ARMA, GARCH) use log returns:
+        $$1 + R_t[k] = \prod_{j=0}^{k-1}(1 + R_{t-j}), \qquad r_t[k] = \sum_{j=0}^{k-1} r_{t-j}$$
+        Conversely, across $N$ assets in a portfolio at a fixed time $t$, simple returns aggregate <em>exactly</em> as $R_{p,t} = \sum_{i=1}^N w_i R_{it}$, whereas $r_{p,t} \approx \sum_{i=1}^N w_i r_{it}$ is only an approximation for small returns. Moreover, if $r_t \stackrel{\text{i.i.d.}}{\sim} N(\mu, \sigma^2)$, then $R_t = e^{r_t} - 1$ is lognormally distributed with Jensen's convexity term:
+        $$E[R_t] = \exp\!\left(\mu + \frac{\sigma^2}{2}\right) - 1, \qquad \text{Var}(R_t) = \exp(2\mu + \sigma^2)\bigl[\exp(\sigma^2)-1\bigr]$$
+      </p>
+      <p>
+        Empirical asset returns consistently violate normality: they are <strong>leptokurtic</strong> (heavy-tailed, excess kurtosis $K - 3 > 0$) and often skewed. Under the null hypothesis of normality, $\hat{S}(r) \stackrel{a}{\sim} N(0, 6/T)$ and $\hat{K}(r)-3 \stackrel{a}{\sim} N(0, 24/T)$, which combine into the <strong>Jarque-Bera (JB) test</strong>:
+      </p>
+      <div class="formula-banner my-4 text-sm overflow-x-auto">
+        $$S(x) = E\!\left[\frac{(X-\mu_x)^3}{\sigma_x^3}\right], \quad K(x) = E\!\left[\frac{(X-\mu_x)^4}{\sigma_x^4}\right], \quad JB = \frac{\hat{S}^2(r)}{6/T} + \frac{[\hat{K}(r)-3]^2}{24/T} \stackrel{a}{\sim} \chi^2_2$$
+      </div>
+
+      <h3>Strict vs. Weak Stationarity &amp; Autocorrelation</h3>
+      <p>
+        Because we only ever observe <em>one</em> historical realization of a market, inference requires that the data-generating process does not fundamentally change its behavior over time. <strong>Strict stationarity</strong> demands that the entire joint distribution of $(X_{t_1}, \dots, X_{t_k})$ is identical to that of $(X_{t_1+s}, \dots, X_{t_k+s})$ for any shift $s$. In practice, we work with <strong>weak (second-order) stationarity</strong>, which imposes two moment conditions:
+      </p>
+      <div class="math-step-box my-4 text-sm">
+        <strong>Weak Stationarity Conditions:</strong><br/>
+        1. Constant finite mean: $\mu_t = E[X_t] = \mu < \infty$ (independent of $t$).<br/>
+        2. Shift-invariant finite autocovariance: $\gamma(t_1, t_2) = \text{Cov}(X_{t_1}, X_{t_2}) = \gamma(t_2 - t_1) = \gamma(\tau)$, depending only on lag $\tau$ (in particular, $\gamma(0) = \text{Var}(X_t)$ is constant).<br/>
+        3. Autocorrelation Function (ACF): $\rho(\tau) \equiv \dfrac{\gamma(\tau)}{\gamma(0)} \in [-1, 1]$, symmetric ($\rho(\tau) = \rho(-\tau)$).
+      </div>
+      <p>
+        Strict stationarity implies weak stationarity (when finite second moments exist). Conversely, <strong>weak stationarity implies strict stationarity when the process is Gaussian</strong>, because a multivariate Normal distribution is completely determined by its mean vector and covariance matrix. Visually, fluctuations alone do not make a series non-stationary (S&amp;P 500 monthly log returns fluctuate wildly yet are approximately weakly stationary), whereas deterministic/stochastic trends and seasonality (like quarterly Coca-Cola EPS) do.
+      </p>
+
+      <div class="tutorial-box my-5 text-sm">
+        <div class="font-mono-code text-xs uppercase font-semibold text-amber-800 mb-1">Worked Examples &middot; HW1 &amp; Practice Questions</div>
+        <ul class="!mb-0">
+          <li><strong>Correlation Bound without Cauchy-Schwarz (HW1 Q2):</strong> Minimize $V[aX_t + bX_{t+\tau}] = a^2\gamma(0) + b^2\gamma(0) + 2ab\gamma(\tau) \ge 0$ with respect to $a$, giving $a^* = -b\frac{\gamma(\tau)}{\gamma(0)}$. Substituting back yields $b^2\gamma(0)\bigl(1 - \rho(\tau)^2\bigr) \ge 0 \implies -1 \le \rho(\tau) \le 1$.</li>
+          <li><strong>Uncorrelated $\not\implies$ Independent (HW1 Q3):</strong> Let $X \in \{-1, 0, 1\}$ with probability $1/3$ each, and $Y = X^2$. Then $E[X]=0$, $E[XY]=E[X^3]=0 \implies \text{Cov}(X,Y)=0$, yet $P(X=1, Y=0) = 0 \neq \frac{1}{9}$.</li>
+          <li><strong>Stationarity Check (Practice Q4):</strong> For $Z_t \stackrel{\text{i.i.d.}}{\sim} N(0,1)$ with $E[Z_t^4]=3$: $X_t = Z_t + t$ is <em>non-stationary</em> ($E[X_t]=t$), whereas $X_t = Z_t^2$ is <em>weakly stationary</em> ($E[X_t]=1$, $\gamma(0) = E[Z_t^4]-1 = 2$, and $\gamma(k)=0$ for $k \neq 0$).</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- TAB 2: RW, MA & AR -->
+    <section id="bt-rw-ma-ar" class="tab-panel hidden reading-prose bg-card border border-subtle rounded-xl p-6 sm:p-10 shadow-sm">
+      <div class="font-mono-code text-xs uppercase tracking-wider text-amber-700 font-semibold">Sessions 2 &amp; 4 &middot; s2_rw_ma_ar.pdf, s4_ar.pdf, HW2</div>
+      <h2 class="!mt-1">2. White Noise, Random Walks, MA($q$) &amp; AR($p$) Models</h2>
+      <p>
+        The simplest stationary building block is <strong>White Noise</strong> $Z_t \sim \text{WN}(0, \sigma^2)$: zero mean, constant variance $\sigma^2$, and zero autocovariance at all non-zero lags. Accumulating white noise produces a <strong>Random Walk</strong> $X_t = X_{t-1} + Z_t = \sum_{i=1}^t Z_i$. Even though $Z_t$ is stationary, $X_t$ is <em>non-stationary</em> because $E[X_t] = t\mu$ and $\text{Var}(X_t) = t\sigma^2$ grow linearly with time, causing its sample ACF to decay very slowly. First differencing (`diff(x)`) recovers $Z_t$.
+      </p>
+
+      <h3>Moving Average Processes, $\text{MA}(q)$</h3>
+      <p>
+        An $\text{MA}(q)$ process models $X_t$ as a finite linear filter of current and past shocks:
+        $$X_t = \beta_0 Z_t + \beta_1 Z_{t-1} + \dots + \beta_q Z_{t-q}, \qquad \beta_0 = 1,\; Z_t \sim \text{WN}(0, \sigma_Z^2)$$
+        Because it is a finite sum of stationary shocks, <strong>every finite-order $\text{MA}(q)$ process is weakly stationary</strong> for any choice of coefficients. Its key signature is that shocks vanish completely after $q$ steps:
+      </p>
+      <div class="formula-banner my-4 text-sm overflow-x-auto">
+        $$\gamma(0) = \sigma_Z^2 \sum_{i=0}^q \beta_i^2, \qquad \rho(k) = \begin{cases} \dfrac{\sum_{i=0}^{q-k}\beta_i\beta_{i+k}}{\sum_{i=0}^q \beta_i^2}, & 0 \le k \le q \\ 0, & k > q \end{cases}$$
+      </div>
+      <p>
+        Thus, for a pure $\text{MA}(q)$ process, the <strong>sample ACF cuts off after lag $q$</strong>. In `s2-3-ma-order.R`, CRSP equal-weighted monthly returns show a single significant ACF spike at lag 1, identifying $q = 1$, whereas GM returns show no significant lags ($q=0$).
+      </p>
+
+      <h3>Autoregressive Processes, $\text{AR}(p)$ &amp; LTI Pole Theory</h3>
+      <p>
+        An $\text{AR}(p)$ process feeds past values of the series back into itself:
+        $$X_t = \phi_1 X_{t-1} + \dots + \phi_p X_{t-p} + Z_t$$
+        Using the <strong>delay (backshift) operator</strong> $R$ ($R X_t = X_{t-1}$), we rewrite this as $\phi(R)X = Z$ and factor via Partial Fraction Expansion (PFE) into first-order components:
+      </p>
+      <div class="formula-banner my-4 text-sm overflow-x-auto">
+        $$X = \frac{1}{1 - \phi_1 R - \dots - \phi_p R^p} Z = \left(\frac{C_1}{1 - p_1 R} + \dots + \frac{C_p}{1 - p_p R}\right) Z$$
+      </div>
+      <p>
+        Here $p_1, \dots, p_p$ are the <strong>poles</strong> of the system (the roots of $\lambda^p - \phi_1\lambda^{p-1} - \dots - \phi_p = 0$). Unlike $\text{MA}(q)$, an $\text{AR}(p)$ process is <strong>weakly stationary if and only if every pole lies strictly inside the unit circle ($|p_i| < 1$)</strong>. Symmetrically, an $\text{MA}(q)$ process is <strong>invertible</strong> into a convergent $\text{AR}(\infty)$ representation if and only if all poles $e_i$ of $1/\beta(R)$ satisfy $|e_i| < 1$.
+      </p>
+      <p>
+        The geometry of the poles dictates the impulse response (and ACF) shape:
+      </p>
+      <ul>
+        <li><strong>Real pole $p \in (-1, 1)$:</strong> Contributes $C p^n$ — monotonic exponential decay if $p > 0$, alternating-sign decay if $p < 0$. At $p = 1$, we hit the non-stationary Random Walk; at $|p| > 1$, explosive growth.</li>
+        <li><strong>Complex conjugate poles $p = r e^{\pm j\theta}$:</strong> Contribute damped sinusoids $A r^n \cos(n\theta + \psi)$ when $r < 1$ (period $2\pi/\theta$). For real-coefficient systems, complex poles always appear in conjugate pairs.</li>
+      </ul>
+
+      <h3>ACF vs. PACF, Ljung-Box &amp; Yule-Walker</h3>
+      <p>
+        Because $X_{t-k}$ influences $X_t$ indirectly through $X_{t-1}, \dots, X_{t-k+1}$, the ACF of a stationary $\text{AR}(p)$ process <em>tails off</em> rather than cutting off. To identify $p$, we use the <strong>Partial Autocorrelation Function (PACF)</strong>, which measures the correlation between $X_t$ and $X_{t-k}$ <em>after removing the linear effect of intermediate lags</em>:
+        $$\text{pac}(X_t, X_{t-k}) = \frac{\text{Cov}[X_t, X_{t-k} \mid X_{t-1}, \dots, X_{t-k+1}]}{\sqrt{V[X_t \mid \dots]\,V[X_{t-k} \mid \dots]}}$$
+        For a pure $\text{AR}(p)$, <strong>PACF cuts off after lag $p$</strong> while ACF tails off—the exact mirror image of $\text{MA}(q)$.
+      </p>
+      <p>
+        To formally test whether a series (or model residual) is white noise ($H_0: \rho_1 = \dots = \rho_m = 0$), we use the <strong>Ljung-Box Portmanteau test</strong> (recommended $m \approx \ln(T)$):
+      </p>
+      <div class="formula-banner my-4 text-sm overflow-x-auto">
+        $$Q(m) = T(T+2)\sum_{i=1}^{m}\frac{\hat{\rho}_i^2}{T - i} \stackrel{a}{\sim} \chi^2_m \qquad (\text{or } \chi^2_{m-p-q} \text{ for ARMA}(p,q)\text{ residuals})$$
+      </div>
+      <p>
+        Finally, given order $p$, we can estimate $(\phi_1, \dots, \phi_p)$ directly from sample autocorrelations via the <strong>Yule-Walker equations</strong> (multiplying the $\text{AR}(p)$ equation by $X_{t-k}$ and taking expectations, noting $E[X_{t-k}Z_t]=0$ for $k>0$):
+        $$\boldsymbol{\phi} = R^{-1}\mathbf{r}, \qquad \sigma_Z^2 = \gamma(0)\left(1 - \sum_{i=1}^p \phi_i \rho(i)\right)$$
+      </p>
+
+      <div class="tutorial-box my-5 text-sm">
+        <div class="font-mono-code text-xs uppercase font-semibold text-amber-800 mb-1">Tutorials &amp; HW2 Worked Examples</div>
+        <ul class="!mb-0">
+          <li><strong>HW2 Q1 ($X_t = 0.01 + 0.2X_{t-1} + Z_t$, $Z_t \sim N(0, 0.05)$):</strong> Pole $0.2 < 1 \implies$ stationary. Mean $\mu_X = \frac{0.01}{1-0.2} = 0.0125$; variance $\gamma_0 = \frac{0.05}{1 - 0.2^2} = \frac{5}{96} \approx 0.0521$.</li>
+          <li><strong>Ljung-Box on IBM Returns (`s4-7-box.R`):</strong> With $T=575$ monthly returns, $m = \ln(575) = 6.3544$. `Box.test(ibm, lag=m, type='Ljung')` yields $X^2 = 3.887$, $p = 0.7307 \ge 0.05$ — cannot reject $H_0$ (no serial correlation).</li>
+          <li><strong>Yule-Walker on AR(2) (`s4-3-yule-ar2.R`):</strong> Solving `solve(R, r)` on $N=100{,}000$ observations gives $\hat{\phi}_1 = 0.5017, \hat{\phi}_2 = 0.3955$ and $\hat{\sigma}_Z^2 = 4.0285$.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- TAB 3: Unit Roots & ADF -->
+    <section id="bt-unit-roots" class="tab-panel hidden reading-prose bg-card border border-subtle rounded-xl p-6 sm:p-10 shadow-sm">
+      <div class="font-mono-code text-xs uppercase tracking-wider text-amber-700 font-semibold">Sessions 5–6 &middot; s6-code &amp; Tsay AFTS Ch. 2.7</div>
+      <h2 class="!mt-1">3. Unit Roots, Differencing &amp; Augmented Dickey-Fuller (ADF) Tests</h2>
+      <p>
+        When an asset price or fundamental series trends upward over time, it is critical to distinguish between two fundamentally different mechanisms:
+      </p>
+      <ul>
+        <li><strong>Trend-Stationary Process:</strong> $p_t = \beta_0 + \beta_1 t + r_t$, where $r_t$ is stationary. Deviations from the deterministic trend are <em>transitory</em>, and variance $\text{Var}(p_t) = \text{Var}(r_t)$ stays finite. You fix this by regressing out $t$ (detrending).</li>
+        <li><strong>Difference-Stationary (Unit-Root) Process:</strong> $(1 - R)p_t = \mu + a_t$, or generally $\text{ARIMA}(p,d,q)$ where the AR polynomial contains a unit root $(1 - R)^d$. Here $p_t = p_0 + t\mu + \sum_{i=1}^t a_i$: shocks have <strong>permanent effects</strong> ($\psi_i = 1$) and the $l$-step forecast error variance $l\sigma_a^2 \to \infty$. Detrending via OLS leaves a spurious non-stationary residual; you must <strong>difference</strong> the series ($d=1$).</li>
+      </ul>
+
+      <h3>The Augmented Dickey-Fuller (ADF) Test</h3>
+      <p>
+        To formally test whether a series has a unit root, we run the <strong>ADF regression</strong>, which augments the basic Dickey-Fuller regression with $p-1$ lagged differences $\Delta x_{t-i}$ to absorb higher-order serial correlation:
+      </p>
+      <div class="formula-banner my-4 text-sm overflow-x-auto">
+        $$\Delta x_t = c_t + \beta_c x_{t-1} + \sum_{i=1}^{p-1} \phi_i \Delta x_{t-i} + e_t, \qquad \text{ADF} = \frac{\hat{\beta}_c}{\text{std}(\hat{\beta}_c)}$$
+      </div>
+      <p>
+        Here $\beta_c = \beta - 1$ (where $\beta$ is the AR(1) level coefficient) and $c_t \in \{0, \omega_0, \omega_0 + \omega_1 t\}$. The hypotheses are:
+        $$H_0: \beta = 1 \;\; (\beta_c = 0, \text{ unit root / non-stationary}) \qquad \text{vs.} \qquad H_a: \beta < 1 \;\; (\beta_c < 0, \text{ stationary})$$
+        Under $H_0$, the ADF $t$-statistic follows the non-standard Dickey-Fuller distribution (shifted left of standard $t$). We reject $H_0$ (concluding stationarity) only when $p\text{-value} < 0.05$.
+      </p>
+
+      <div class="tutorial-box my-5 text-sm">
+        <div class="font-mono-code text-xs uppercase font-semibold text-amber-800 mb-1">R Code Walkthrough &middot; s6-4-adf-gnp.R vs. s6-4-adf-johnson2.R</div>
+        <p>In both scripts, the course loops `for (p in 1:10) adf.test(series, k=p)` to verify that the conclusion is robust across lag orders:</p>
+        <ul class="!mb-0">
+          <li><strong>US Quarterly GNP Growth (`s6-4-adf-gnp.R`):</strong> $p\text{-value} < 0.05$ across lags $\implies$ reject $H_0$. Growth rate is already stationary ($d=0$).</li>
+          <li><strong>J&amp;J Log Quarterly EPS (`s6-4-adf-johnson2.R`):</strong> $p\text{-value} \ge 0.05$ across lags $\implies$ fail to reject $H_0$. Log EPS has a unit root and requires differencing ($d=1$).</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- TAB 4: ARMA & SARIMA -->
+    <section id="bt-arma-sarima" class="tab-panel hidden reading-prose bg-card border border-subtle rounded-xl p-6 sm:p-10 shadow-sm">
+      <div class="font-mono-code text-xs uppercase tracking-wider text-amber-700 font-semibold">Sessions 5, 7–8 &middot; s5-code, s7-code, s8-code, HW3 &amp; HW4</div>
+      <h2 class="!mt-1">4. $\text{ARMA}(p,q)$, $\text{SARIMA}$ &amp; Forecasting</h2>
+      <p>
+        Combining AR and MA terms yields the parsimonious $\text{ARMA}(p,q)$ model. Note the sign convention: R's `stats::arima()` and course notes write $+ \beta_j Z_{t-j}$ on the RHS, whereas Tsay's textbook writes $- \theta_j a_{t-j}$ (so $\beta_j = -\theta_j$).
+      </p>
+      <div class="formula-banner my-4 text-sm overflow-x-auto">
+        $$(1 - \phi_1 R - \dots - \phi_p R^p) X_t = (1 + \beta_1 R + \dots + \beta_q R^q) Z_t$$
+      </div>
+      <p>
+        Every stationary, invertible $\text{ARMA}(p,q)$ has three equivalent representations: compact $\phi(R)X = \beta(R)Z$, impulse-response $\text{MA}(\infty)$ ($X_t = \mu + \sum_{k=0}^\infty \psi_k Z_{t-k}$ where $\psi(R)=\beta(R)/\phi(R)$), and $\text{AR}(\infty)$ ($Z_t = \pi(R)X_t$). Because both ACF and PACF tail off when $p>0$ and $q>0$, we bound $p$ from PACF, bound $q$ from ACF (or inspect Tsay-Tiao's <strong>EACF</strong> table for the upper-left vertex of `O`s), and grid-search to minimize $\text{AIC} = -2\ln L + 2k$.
+      </p>
+
+      <h3>Multiplicative Seasonal ARIMA: $\text{SARIMA}(p,d,q)(P,D,Q)_S$</h3>
+      <p>
+        Quarterly ($S=4$), monthly ($S=12$), or weekly ($S=52$) fundamentals exhibit repeating seasonal cycles. Multiplicative SARIMA captures both short-run dynamics and seasonal lags simultaneously:
+      </p>
+      <div class="formula-banner my-4 text-sm overflow-x-auto">
+        $$\Phi_P(R^S)\,\phi_p(R)\,(1-R)^d\,(1-R^S)^D\, X_t = \Theta_Q(R^S)\,\beta_q(R)\, Z_t$$
+      </div>
+      <p>
+        A famous benchmark is the Box-Jenkins <strong>Airline Model</strong> $\text{SARIMA}(0,1,1)(0,1,1)_S$, whose differenced series $w_t = (1-B)(1-B^S)x_t$ has non-zero autocorrelations <em>only at lags $1, S-1, S, S+1$</em>, satisfying $\rho_{S-1} = \rho_{S+1} = \rho_1 \rho_S$.
+      </p>
+
+      <h3>Forecasting, Mean Reversion &amp; Regression with ARMA Errors</h3>
+      <p>
+        From origin $t$, the minimum-MSE $m$-step ahead forecast is the conditional expectation $\hat{X}_{t+m}^t = E[X_{t+m} \mid \mathcal{F}_t]$, replacing future shocks $Z_{t+j}$ ($j>0$) with $0$. In $\text{MA}(\infty)$ form, the forecast error is $e_t(m) = \sum_{i=0}^{m-1} \psi_i Z_{t+m-i}$ with variance $V[e_t(m)] = \sigma_Z^2 \sum_{i=0}^{m-1}\psi_i^2$. For a stationary $\text{AR}(1)$, $\hat{X}_{t+m}^t = \phi_1^m x_t \to 0$ (mean reversion) and $V[e_t(m)] \to \frac{\sigma_Z^2}{1-\phi_1^2}$. Remarkably, an invertible $\text{ARIMA}(0,1,1)$ model $(1-R)X_t = (1-\lambda R)Z_t$ is algebraically identical to <strong>Simple Exponential Smoothing</strong> with $\alpha = 1 - \lambda$ (HW4 Q5).
+      </p>
+      <p>
+        When regressing one time series on another ($Y_t$ on $W_t$), plain OLS residuals often retain serial correlation, biasing standard errors. <strong>Regression with ARMA errors</strong> (`arima(Y_t, order=c(p,0,q), xreg=W_t)`) jointly estimates $\lambda$ and the ARMA noise: $\phi(R)(Y_t - \lambda W_t) = \beta(R)Z_t$.
+      </p>
+
+      <div class="tutorial-box my-5 text-sm">
+        <div class="font-mono-code text-xs uppercase font-semibold text-amber-800 mb-1">Worked Tutorials &middot; Coca-Cola EPS, J&amp;J EPS &amp; Gold-Silver</div>
+        <ul class="!mb-0">
+          <li><strong>Coca-Cola Quarterly EPS (`s7_6_sarima_cocacola.R`, $S=4$):</strong> `log(eps)` fails ADF ($d=1$); `diff(log(eps))` shows spikes at multiples of 4 ($D=1$). One-sample $t$-test on `diff4.diff.log.x` gives $p=0.9114$ (zero mean). Capping total order $\le 6$ selects the Airline Model $\text{SARIMA}(0,1,1)(0,1,1)_4$ ($\text{AIC}=-202.50$, Box-Pierce $p=0.9973$).</li>
+          <li><strong>J&amp;J Out-of-Sample (`s8_1_johnson2.R`):</strong> Over $h=12$ test quarters, grid-searched $\text{SARIMA}(1,1,2)(2,1,2)_4$ ($\text{SSE}=0.1086$) beats multiplicative Holt-Winters ($0.1113$), additive Holt-Winters ($0.1159$), and `auto.arima` ($0.1262$).</li>
+          <li><strong>Silver on Gold Returns (HW4 Q1):</strong> Rolling 1-step-ahead test SSE drops from $0.0322$ ($\text{AR}(7)$) and $0.0300$ ($\text{ARMA}(3,3)$) down to <strong>$0.0220$</strong> using $\text{ARMA}(4,5) + W_t$ ($\hat{\lambda} = 1.451$).</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- TAB 5: ARCH & GARCH -->
+    <section id="bt-arch-garch" class="tab-panel hidden reading-prose bg-card border border-subtle rounded-xl p-6 sm:p-10 shadow-sm">
+      <div class="font-mono-code text-xs uppercase tracking-wider text-amber-700 font-semibold">Session 9 &middot; s9-code, HW5 &amp; Tsay AFTS Ch. 3</div>
+      <h2 class="!mt-1">5. Conditional Heteroscedasticity: ARCH &amp; GARCH</h2>
+      <p>
+        Even when asset returns $r_t = \mu_t + Z_t$ have zero linear autocorrelation in $Z_t$, their squared innovations $Z_t^2$ and absolute returns $|Z_t|$ exhibit strong persistence—a stylized fact called <strong>volatility clustering</strong>. Volatility $\sigma_t^2 = \text{Var}(r_t \mid \mathcal{F}_{t-1})$ evolves continuously, is stationary, and often reacts asymmetrically to negative shocks (leverage effect).
+      </p>
+
+      <h3>4-Step Volatility Modeling Workflow</h3>
+      <ol>
+        <li><strong>Mean Equation:</strong> Fit $\mu$ or $\text{ARMA}(p,q)$ and verify residuals $Z_t$ pass Ljung-Box (no linear serial correlation left).</li>
+        <li><strong>Test for ARCH Effects:</strong> Run Ljung-Box / McLeod-Li on $Z_t^2$ (`Box.test(z^2)`) or Engle's LM test (regress $Z_t^2$ on $m$ lags of $Z_{t-i}^2$, test $H_0: \alpha_1 = \dots = \alpha_m = 0$).</li>
+        <li><strong>Joint Estimation:</strong> Specify volatility model + conditional error distribution (`norm`, `std`, `sstd`, `ged`) and fit jointly via MLE.</li>
+        <li><strong>Standardized Residual Diagnostics:</strong> On $\tilde{Z}_t = Z_t / \sigma_t$, verify <em>both</em> $\tilde{Z}_t$ and $\tilde{Z}_t^2$ pass Ljung-Box.</li>
+      </ol>
+
+      <h3>$\text{ARCH}(m)$ and $\text{GARCH}(m,r)$ Equations</h3>
+      <p>
+        Writing $Z_t = \sigma_t V_t$ with $V_t \stackrel{\text{i.i.d.}}{\sim} (0,1)$, <strong>$\text{ARCH}(m)$</strong> models conditional variance using $m$ past squared shocks, while <strong>$\text{GARCH}(m,r)$</strong> adds $r$ lags of past conditional variance for parsimony:
+      </p>
+      <div class="formula-banner my-4 text-sm overflow-x-auto">
+        $$\text{GARCH}(m,r): \quad \sigma_t^2 = \alpha_0 + \sum_{i=1}^m \alpha_i Z_{t-i}^2 + \sum_{j=1}^r \beta_j \sigma_{t-j}^2, \qquad \alpha_0 > 0,\; \alpha_i, \beta_j \ge 0,\; \sum_{i=1}^{\max(m,r)}(\alpha_i + \beta_i) < 1$$
+      </div>
+      <p>
+        Letting $\eta_t = Z_t^2 - \sigma_t^2$, $\text{GARCH}(m,r)$ rearranges into an <strong>$\text{ARMA}(M, r)$ process for $Z_t^2$</strong> where $M = \max(m,r)$, which is why `pacf(res^2)` bounds $M$ in grid searches. For $\text{ARCH}(1)$ with $V_t \sim N(0,1)$, finite 4th moment requires $3\alpha_1^2 < 1$ and produces heavy tails ($K = 3\frac{1-\alpha_1^2}{1-3\alpha_1^2} > 3$). For $\text{GARCH}(1,1)$, multi-step volatility forecasts mean-revert geometrically toward the unconditional variance $\frac{\alpha_0}{1 - \alpha_1 - \beta_1}$:
+        $$\sigma_h^2(\ell) = \frac{\alpha_0\bigl[1 - (\alpha_1+\beta_1)^{\ell-1}\bigr]}{1 - \alpha_1 - \beta_1} + (\alpha_1 + \beta_1)^{\ell-1}\sigma_h^2(1)$$
+      </p>
+
+      <div class="tutorial-box my-5 text-sm">
+        <div class="font-mono-code text-xs uppercase font-semibold text-amber-800 mb-1">Worked Tutorials &middot; Intel, PDCE &amp; US Petrol (s9 &amp; HW5)</div>
+        <ul class="!mb-0">
+          <li><strong>AIC Scale Trap (`s9_4_pdce_arch.R`, `s9_5_pdce_garch.R`):</strong> `stats::arima()` prints <em>total</em> AIC ($-11518.61$ on $N=3019$), whereas `fGarch` and `rugarch` print <em>per-observation</em> AIC ($-4.0678$). Multiply by $N$ before comparing ($3019 \times -4.0678 \approx -12281$).</li>
+          <li><strong>PDCE Rolling Forecast (`s9_6_pdce_predict.R`):</strong> Cycles through `rugarch` solvers (`solnp`, `nlminb`, `lbfgs`, `gosolnp`, `nloptr`, `hybrid`) with fallback to $l+1$ lookahead if an iteration fails to converge.</li>
+          <li><strong>US Petrol Weekly Prices (HW5):</strong> Fitting $\text{AR}(3)\text{-GARCH}(1,1)$ across `norm`, `std`, and `sstd` captures persistent volatility clustering ($\hat{\alpha}_1 \approx 0.234, \hat{\beta}_1 \approx 0.765$) and lowers 56-week out-of-sample MSE from $0.001496$ ($\text{AR}(3)$) to $0.001329$.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- TAB 6: Application -->
+    <section id="bt-application" class="tab-panel hidden reading-prose bg-card border border-subtle rounded-xl p-6 sm:p-10 shadow-sm">
+      <div class="font-mono-code text-xs uppercase tracking-wider text-emerald-700 font-semibold">Bridge to Python &amp; Valuation Backtesting</div>
+      <h2 class="!mt-1">6. Application: BT4013 in Python Quantitative Research</h2>
+      <p>
+        Every R diagnostic you learned in BT4013 translates directly into Python's `statsmodels` and `arch` stack for our upcoming multi-asset fundamental valuation backtester:
+      </p>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-5 not-prose">
+        <div class="p-4 rounded-lg border border-subtle bg-subtle/60">
+          <div class="font-mono-code text-xs font-semibold text-stone-900">1. Stationarity &amp; Spread Checks</div>
+          <p class="text-xs text-stone-700 mt-1">Before regressing portfolio returns or testing valuation-spread mean reversion, run `statsmodels.tsa.stattools.adfuller` to confirm $d=0$.</p>
+        </div>
+        <div class="p-4 rounded-lg border border-subtle bg-subtle/60">
+          <div class="font-mono-code text-xs font-semibold text-stone-900">2. HAC / Newey-West Alpha Tests</div>
+          <p class="text-xs text-stone-700 mt-1">Monthly factor regressions often have residual autocorrelation. Use `OLS(...).fit(cov_type='HAC', cov_kwds={'maxlags': 3})` and `acorr_ljungbox`.</p>
+        </div>
+        <div class="p-4 rounded-lg border border-subtle bg-subtle/60">
+          <div class="font-mono-code text-xs font-semibold text-stone-900">3. GARCH(1,1) Position Sizing</div>
+          <p class="text-xs text-stone-700 mt-1">Instead of equal-weighting stocks in Top-Decile value portfolios, use `arch.arch_model(ret, vol='Garch', p=1, q=1)` to forecast $\hat{\sigma}_{i,t+1}$ and weight by $1/\hat{\sigma}_{i,t+1}$.</p>
+        </div>
+        <div class="p-4 rounded-lg border border-subtle bg-subtle/60">
+          <div class="font-mono-code text-xs font-semibold text-stone-900">4. Seasonal Fundamental Forecasting</div>
+          <p class="text-xs text-stone-700 mt-1">Your Coca-Cola &amp; J&amp;J `SARIMA(0,1,1)(0,1,1)_4` workflow applies directly to modeling quarterly EPS/FCF trends in equity research.</p>
+        </div>
+      </div>
+
+<pre class="code-block"><code>from statsmodels.tsa.stattools import adfuller
+from statsmodels.stats.diagnostic import acorr_ljungbox
+from arch import arch_model
+
+# 1. ADF test on valuation spread
+adf_stat, p_val, *_ = adfuller(spread.dropna())
+
+# 2. Ljung-Box on factor regression residuals
+lb = acorr_ljungbox(resid, lags=[int(np.log(len(resid)))], return_df=True)
+
+# 3. GARCH(1,1) 1-step conditional volatility forecast (in % returns)
+am = arch_model(ret_pct, vol="Garch", p=1, q=1, dist="t")
+res = am.fit(disp="off")
+sigma_next = np.sqrt(res.forecast(horizon=1).variance.iloc[-1, 0]) / 100.0</code></pre>
+    </section>
+  </main>
+
+  <script>
+    (function initTabs() {
+      const btns = document.querySelectorAll(".tab-btn");
+      const panels = document.querySelectorAll(".tab-panel");
+
+      function activateTab(tabId) {
+        btns.forEach((b) => b.classList.toggle("active-tab", b.dataset.tab === tabId));
+        panels.forEach((p) => p.classList.toggle("hidden", p.id !== tabId));
+        if (window.renderMathInElement) {
+          const activePanel = document.getElementById(tabId);
+          if (activePanel) {
+            window.renderMathInElement(activePanel, {
+              delimiters: [
+                { left: "$$", right: "$$", display: true },
+                { left: "$", right: "$", display: false },
+              ],
+              throwOnError: false,
+            });
+          }
+        }
+      }
+
+      btns.forEach((b) => {
+        b.addEventListener("click", () => {
+          history.replaceState(null, "", `#${b.dataset.tab}`);
+          activateTab(b.dataset.tab);
+        });
+      });
+
+      window.addEventListener("load", () => {
+        const hash = window.location.hash.replace("#", "");
+        const valid = Array.from(btns).some((b) => b.dataset.tab === hash);
+        activateTab(valid ? hash : "bt-foundations");
+      });
+    })();
+  </script>
+</body>
+</html>

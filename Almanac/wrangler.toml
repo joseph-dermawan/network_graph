@@ -1,0 +1,14 @@
+# Cloudflare Pages + D1 Configuration for Almanac
+# 1. Create D1 database:   wrangler d1 create almanac-db
+# 2. Paste database_id below
+# 3. Apply schema:         wrangler d1 execute almanac-db --remote --file=./schema.sql
+# 4. Deploy Pages site:    wrangler pages deploy . --project-name=almanac
+
+name = "almanac"
+pages_build_output_dir = "."
+compatibility_date = "2026-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "almanac-db"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
